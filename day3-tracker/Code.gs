@@ -60,7 +60,8 @@ function doPost(e) {
       return out_({ ok: true, note: note });
     }
     // trainer actions
-    if (q.pw !== TRAINER_PASSWORD || TRAINER_PASSWORD === 'CHANGE_ME') return out_({ ok: false, err: 'wrong password' });
+    if (TRAINER_PASSWORD === 'CHANGE_ME') return out_({ ok: false, err: 'password not set' });
+    if (String(q.pw || '').trim() !== TRAINER_PASSWORD.trim()) return out_({ ok: false, err: 'wrong password' });
     if (q.a === 'board') {
       const n = sh.getLastRow(); if (n < 2) return out_({ ok: true, rows: [] });
       const vals = sh.getRange(2, 1, n - 1, HEAD.length).getValues();

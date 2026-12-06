@@ -288,7 +288,9 @@ function onEdit(e){
 }
 function mark(){dirty=true;refresh();try{localStorage.setItem("d3draft",JSON.stringify(S))}catch(_){}$("saveSt").textContent="Unsaved changes…";clearTimeout(tmr);tmr=setTimeout(save,1500)}
 const API="https://script.google.com/macros/s/AKfycbxZzhyajjnNRDmhn2KHV1DtWR0l6xsA2AZ-G0q9JY1STz3P4q_6SpM2DKqQi3blGvI7Ng/exec";
-const call=async(o)=>{const r=await fetch(API,{method:"POST",body:JSON.stringify(o)});const j=await r.json();if(!j.ok)throw new Error(j.err||"failed");return j};
+const call=async(o)=>{let r,t;try{r=await fetch(API,{method:"POST",body:JSON.stringify(o)});t=await r.text()}catch(_){throw new Error("network")}let j;try{j=JSON.parse(t)}catch(_){throw new Error("notjson")}if(!j.ok)throw new Error(j.err||"failed");return j};
+const FIX="In Apps Script: Deploy → Manage deployments → pencil (Edit) → Version: New version → Who has access: Anyone → Deploy.";
+const why=e=>{const m=String(e&&e.message);return m==="wrong password"?"Wrong password. If you set the password after deploying, the live version still has the old one. "+FIX:m==="password not set"?"The live script still has CHANGE_ME as the password. Change line 6, Save, then: "+FIX:m==="network"?"Can't reach the tracker (network or blocked). Check your internet, then: "+FIX:m==="notjson"?"Google returned a sign-in page instead of data, so access is not set to Anyone. "+FIX:"Tracker error: "+m+". "+FIX};
 const newKey=()=>{const a=new Uint8Array(12);crypto.getRandomValues(a);return Array.from(a,b=>"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"[b%56]).join("")};
 let KEY=null;try{KEY=localStorage.getItem("d3key")}catch(_){}
 const showKey=()=>{$("myKey").textContent=KEY||"created when you first save"};
@@ -300,7 +302,7 @@ async function save(){
   if(!KEY){KEY=newKey();try{localStorage.setItem("d3key",KEY)}catch(_){}showKey()}
   saving=true;dirty=false;const body=JSON.parse(JSON.stringify(S));body.updatedAt=Date.now();body.stageN=stageOf(S);
   try{const j=await call({a:"save",key:KEY,data:body});showNote(j.note);$("saveSt").innerHTML="<b>Saved</b> "+esc(hm(Date.now()))}
-  catch(err){dirty=true;$("saveSt").textContent="Save failed, retrying… (your draft is safe in this browser)";tmr=setTimeout(save,5000)}
+  catch(err){dirty=true;$("saveSt").textContent="Save failed, retrying. Your draft is safe in this browser. Tell your trainer: "+why(err);tmr=setTimeout(save,8000)}
   saving=false;
 }
 function sendCp(){
@@ -389,7 +391,7 @@ async function loadBoard(){
     ft.innerHTML='<option value="">Everyone</option><option>Solo</option>'+ts.map(t=>`<option>${esc(t)}</option>`).join("");ft.value=cur;
     $("login").classList.add("hidden");$("boardIn").classList.remove("hidden");
     if(!document.activeElement.closest?.("#brd input"))renderBoard();return true}
-  catch(e){if(String(e.message).includes("password")){PW=null;try{sessionStorage.removeItem("d3pw")}catch(_){}$("login").classList.remove("hidden");$("boardIn").classList.add("hidden");$("pwMsg").textContent="Wrong password."}return false}
+  catch(e){PW=null;try{sessionStorage.removeItem("d3pw")}catch(_){}$("login").classList.remove("hidden");$("boardIn").classList.add("hidden");$("pwMsg").textContent=why(e);return false}
 }
 $("login").addEventListener("submit",async e=>{e.preventDefault();PW=$("pw").value;$("pwMsg").textContent="Checking…";if(await loadBoard()){try{sessionStorage.setItem("d3pw",PW)}catch(_){}$("pwMsg").textContent=""}});
 setInterval(()=>{if(PW&&!$("board").classList.contains("hidden"))loadBoard()},30000);
