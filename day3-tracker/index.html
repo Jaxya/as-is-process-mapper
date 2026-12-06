@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Day 3 Build Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Domine:wght@600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm workshop coach; plain words, one job per step.
+   IDEA: a printed build card that moves through stages, like a job ticket on a workshop board.
+   PICTURE: the learner's own stage rail and the trainer's board of rows, red first.
+   COLOUR and TYPE: the course look: navy, paper, one orange accent; RAG colours only for status. Domine titles, Nunito Sans text.
+   LAYOUT: one calm column for learners; a full-width sorted board for the trainer. */
+:root{color-scheme:light dark;
+--bg:light-dark(#FBF8F2,#10172a);--card:light-dark(#fff,#18213a);--ink:light-dark(#14213D,#eef1f7);--mute:light-dark(#5b6478,#a8b1c4);
+--line:light-dark(#e4ddd0,#2c3754);--navy:light-dark(#14213D,#0b1222);--acc:#E8833A;--acc2:light-dark(#b85a17,#f3a46a);
+--r:light-dark(#c62828,#ff7b72);--a:light-dark(#b26a00,#f2b544);--g:light-dark(#2e7d32,#6fcf73);
+--rbg:light-dark(#fde8e6,#3a1d22);--abg:light-dark(#fff3dc,#3a2e14);--gbg:light-dark(#e6f4e7,#16301c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Domine,Georgia,serif;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(26px,4vw,38px)}h2{font-size:22px}
+header{background:var(--navy);color:#fff;padding:22px max(5vw,16px) 0}
+header p{margin:6px 0 14px;color:#cfd6e6;max-width:70ch}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{background:transparent;color:#cfd6e6;border:0;border-bottom:4px solid transparent;padding:10px 14px;font:inherit;font-weight:800;cursor:pointer;min-height:44px}
+.tabs button[aria-selected=true]{color:#fff;border-color:var(--acc)}
+main{max-width:1240px;margin:0 auto;padding:24px max(4vw,14px) 80px}
+.col{max-width:860px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin:0 0 18px}
+.card h2 .n{color:var(--acc2);margin-right:8px}
+.hint{color:var(--mute);font-size:14px;margin:4px 0 12px}
+label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-height:44px}
+textarea{min-height:90px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:0 14px}
+.btn{background:var(--acc);color:#1a1206;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:800;cursor:pointer;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:14px}
+th{color:var(--mute);font-weight:700}
+td input,td select{min-height:40px;padding:6px}
+.num{text-align:right;white-space:nowrap}
+.score{font-weight:800;font-size:18px}
+.rail{display:flex;gap:3px;margin:8px 0 2px}.rail i{flex:1;height:10px;border-radius:3px;background:var(--line)}.rail i.on{background:var(--acc)}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:800;font-size:13px;white-space:nowrap}
+.R{background:var(--rbg);color:var(--r)}.A{background:var(--abg);color:var(--a)}.G{background:var(--gbg);color:var(--g)}.N{background:var(--line);color:var(--mute)}
+.rag{display:flex;gap:8px;flex-wrap:wrap}.rag label{margin:0;display:flex;gap:6px;align-items:center;font-weight:700;padding:8px 12px;border:1px solid var(--line);border-radius:10px;min-height:44px;cursor:pointer}
+.rag input{width:auto;min-height:0}
+.lv{border-left:4px solid var(--acc);padding-left:14px;margin:14px 0}
+.status{position:sticky;bottom:0;background:var(--navy);color:#fff;padding:10px max(5vw,16px);display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:14px;z-index:5}
+.status b{color:var(--acc)}
+.banner{padding:12px 16px;border-radius:10px;background:var(--abg);color:var(--ink);margin:0 0 16px;border:1px solid var(--a)}
+pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:13px;max-height:320px;overflow:auto}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:16px}
+.sum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.sum b{display:block;font-size:clamp(26px,4vw,34px);font-family:Domine,serif;line-height:1.1}
+.sum span{color:var(--mute);font-size:13px}
+.brd{display:flex;flex-direction:column;gap:8px}
+.bi{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--line);border-radius:12px;padding:12px 14px}
+.bi.R{border-left-color:var(--r);background:var(--card);color:var(--ink)}.bi.A{border-left-color:var(--a);background:var(--card);color:var(--ink)}.bi.G{border-left-color:var(--g);background:var(--card);color:var(--ink)}
+.bi.help{box-shadow:0 0 0 2px var(--r)}
+.bh{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.6fr) minmax(0,1fr) auto;gap:12px;align-items:center;cursor:pointer}
+.who{font-weight:800}.who small{display:block;color:var(--mute);font-weight:600}
+.blk{font-size:14px}.ago{color:var(--mute);font-size:13px;white-space:nowrap}
+.dots{display:flex;gap:4px}.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line)}.dots i.R{background:var(--r);border-color:var(--r)}.dots i.A{background:var(--a);border-color:var(--a)}.dots i.G{background:var(--g);border-color:var(--g)}
+.det{margin-top:12px;border-top:1px dashed var(--line);padding-top:12px;font-size:14px}
+.det h3{font-size:15px;margin:12px 0 4px}
+.flt{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}.flt select{width:auto}
+.hidden{display:none!important}
+.ex td{color:var(--mute);font-style:italic}.exd{margin-top:12px;font-size:14px;color:var(--mute)}.exd summary{cursor:pointer;font-weight:700;color:var(--acc2);min-height:32px}
+@media(max-width:700px){.bh{grid-template-columns:1fr auto}.bh .blk,.bh .st{grid-column:1/-1}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.bi{transition:box-shadow .2s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+<h1>Day 3 build tracker</h1>
+<p>Plan your build, then update your status at each checkpoint so nobody gets left behind. Your work saves automatically to your trainer's tracker. Keep your resume code to continue on another device.</p>
+<nav class="tabs" role="tablist">
+<button id="tMine" role="tab" aria-selected="true">My plan</button>
+<button id="tBoard" role="tab" aria-selected="false">Trainer</button>
+</nav>
+</header>
+<main>
+<div id="note" class="banner hidden"></div>
+
+<section id="mine" class="col">
+<div class="card">
+<h2>Who you are</h2>
+<div class="grid">
+<div><label for="f_name">Your name</label><input id="f_name" data-k="names" placeholder="e.g. Aisha Rahman"></div>
+<div><label for="f_mode">Working</label><select id="f_mode" data-k="mode"><option>Solo</option><option>As a team (same department)</option></select></div>
+</div>
+<div class="grid" id="teamRow">
+<div><label for="f_team">Team name</label><input id="f_team" data-k="team" maxlength="30" placeholder="e.g. SS Enquiries"></div>
+<div><label for="f_mem">Team members' names</label><input id="f_mem" data-k="members" placeholder="Everyone in the team, comma separated"></div>
+</div>
+<p class="hint" id="teamHint">One person in the team fills in the plan and sends checkpoints for the team. The others can open the page to follow along.</p>
+<div class="grid">
+<div><label for="f_dept">Department</label><select id="f_dept" data-k="dept"><option value="">Choose…</option><option>Student Services</option><option>IT</option><option>Facilities</option><option>IT &amp; Systems senior mgmt</option><option>Admissions</option><option>School leadership</option><option>Other department</option></select></div>
+<div><label for="f_code">Short code</label><input id="f_code" data-k="code" maxlength="8" placeholder="Your initials, e.g. AR"></div>
+</div>
+<div class="row" style="font-size:14px"><span>Your resume code: <b id="myKey">created when you first save</b></span><button class="btn ghost" id="resBtn" type="button">Continue with a code</button></div>
+<div class="row hidden" id="resRow"><input id="resIn" placeholder="Paste your resume code" style="max-width:340px" aria-label="Resume code"><button class="btn" id="resGo" type="button">Load my plan</button><span class="hint" id="resMsg"></span></div>
+<div class="rail" id="myRail" aria-hidden="true"></div>
+<div class="hint" id="myStage"></div>
+</div>
+
+<div class="card">
+<h2><span class="n">1</span>List 5 to 7 real scenarios</h2>
+<p class="hint">Anything you could hand to an agent, automate, turn into a dashboard or build as an app. Score each quickly; the highest total is a good first candidate, but pick the one that solves a real problem.</p>
+<div class="scroll"><table class="stack" id="scTbl"><thead><tr><th>Scenario</th><th>Likely build</th><th>Hours saved / month</th><th>How often</th><th>Data ready (1–5)</th><th>Ease (1–5)</th><th class="num">Score /20</th><th>Pick</th></tr><tr class="ex"><td>Example: weekly enquiry summary for the Head of Department</td><td>Automation</td><td>6</td><td>Weekly</td><td>4</td><td>4</td><td class="num score">14</td><td></td></tr></thead><tbody></tbody></table></div>
+<details class="exd"><summary>More example scenarios</summary><ul>
+<li>Sort and reply to parent enquiry emails using our FAQ · Agent · 10 h/month · Daily · ready 3 · ease 3 · score 15</li>
+<li>Maintenance request tracker with overdue alerts · App / artifact · 8 h · Daily · ready 4 · ease 4 · score 17</li>
+<li>Monthly print usage dashboard by department · Dashboard · 4 h · Monthly · ready 5 · ease 4 · score 13</li>
+<li>Staff policy questions answered from the handbook · Knowledge assistant · 5 h · Weekly · ready 4 · ease 5 · score 15</li>
+</ul></details>
+<div class="row"><button class="btn ghost" id="addSc">Add a scenario</button><span class="hint" id="scCount"></span></div>
+</div>
+
+<div class="card">
+<h2><span class="n">2</span>Your chosen use case</h2>
+<label for="f_uct">Use case title</label><input id="f_uct" data-k="uc.title" placeholder="Filled from your pick; edit it">
+<label for="f_ucp">The real problem today</label><textarea id="f_ucp" data-k="uc.problem" placeholder="What goes wrong, how often, who feels it"></textarea>
+<div class="grid">
+<div><label for="f_uch">Time spent today (hours / month)</label><input id="f_uch" data-k="uc.now" inputmode="decimal"></div>
+<div><label for="f_ucs">Expected time saved (hours / month)</label><input id="f_ucs" data-k="uc.save" inputmode="decimal"></div>
+</div>
+<label for="f_ucc">Consistency benefit</label><input id="f_ucc" data-k="uc.cons" placeholder="e.g. every enquiry gets the same checklist and reply">
+<label for="f_uce">Efficiency benefit</label><input id="f_uce" data-k="uc.eff" placeholder="e.g. no re-typing between WeCom and Excel">
+<details class="exd"><summary>See a filled example</summary><p><b>Title:</b> Maintenance request tracker with overdue alerts<br><b>Problem:</b> Requests arrive on WeCom, get copied into Excel by hand, and nobody sees which jobs are overdue until someone complains. About 60 requests a month.<br><b>Time today:</b> 12 h/month · <b>Saved:</b> 8 h/month<br><b>Consistency:</b> every request gets a category, priority and due date.<br><b>Efficiency:</b> one list instead of WeCom plus Excel; overdue jobs flagged automatically.</p></details>
+</div>
+
+<div class="card">
+<h2><span class="n">3</span>As-is process map</h2>
+<p class="hint">Map the process in the <a href="https://jaxya.github.io/as-is-process-mapper/" target="_blank" rel="noopener">as-is process mapper</a>, copy everything it gives you, and paste it here. Remove any names or personal data first.</p>
+<label for="f_asx">Mapper output</label><textarea id="f_asx" data-k="asis.text" style="min-height:160px"></textarea>
+<label for="f_asp">Top pain points (one line)</label><input id="f_asp" data-k="asis.pains">
+</div>
+
+<div class="card">
+<h2><span class="n">4</span>Brainstorm with Claude</h2>
+<p class="hint">Copy this prompt into a new Claude chat. It already holds your use case and map. Answer Claude's questions, then record its recommendation below.</p>
+<pre id="prompt"></pre>
+<div class="row"><button class="btn" id="cpPrompt">Copy prompt</button><span class="hint" id="cpMsg" aria-live="polite"></span></div>
+<div class="grid">
+<div><label for="f_rt">What we will build</label><select id="f_rt" data-k="rec.type"><option value="">Choose…</option><option>Automation</option><option>Agent</option><option>App / artifact</option><option>Dashboard</option><option>Knowledge assistant</option><option>Mix</option></select></div>
+<div><label for="f_rtl">Main tools</label><input id="f_rtl" data-k="rec.tools" placeholder="e.g. Cowork + Excel, Looker Studio"></div>
+</div>
+<label for="f_rw">Why this approach (Claude's reasoning in your words)</label><textarea id="f_rw" data-k="rec.why" placeholder="e.g. An app suits this because staff need one shared list they can update. An agent would be overkill: the steps are simple and the same every time."></textarea>
+</div>
+
+<div class="card">
+<h2><span class="n">5</span>Break it into levels</h2>
+<p class="hint">Each level must work on its own, solve part of the real problem and be usable by your team. Level 1 should be finished before lunch.</p>
+<div id="levels"></div>
+<details class="exd"><summary>See example levels</summary><p><b>Level 1:</b> A tracker page where Facilities logs each request with category, priority and due date. <i>Done when:</i> this week's real requests are in it and the team uses it instead of Excel.<br><b>Level 2:</b> Overdue and high-priority jobs are highlighted, with a weekly summary for the manager. <i>Done when:</i> the Monday summary takes under 5 minutes.<br><b>Level 3:</b> Requesters submit through a form and get a status reply automatically. <i>Done when:</i> no requests arrive by WeCom for a full week.</p></details>
+</div>
+
+<div class="card" id="cpCard">
+<h2><span class="n">6</span>Checkpoint update</h2>
+<p class="hint">Every 1.5 hours: pick the checkpoint, say where you are, and send it. Ask for help any time with the button.</p>
+<div class="grid">
+<div><label for="c_cp">Checkpoint</label><select id="c_cp"></select></div>
+<div><label for="c_st">Where are you now?</label><select id="c_st"></select></div>
+</div>
+<label>Status</label>
+<div class="rag" role="radiogroup">
+<label><input type="radio" name="rag" value="G"> <span class="pill G">Green</span> on track</label>
+<label><input type="radio" name="rag" value="A"> <span class="pill A">Amber</span> slow, can manage</label>
+<label><input type="radio" name="rag" value="R"> <span class="pill R">Red</span> stuck</label>
+</div>
+<label for="c_bk">Blocker or next step (one line)</label><input id="c_bk" maxlength="160">
+<div class="row"><button class="btn" id="sendCp">Send checkpoint</button><button class="btn ghost" id="helpBtn">I need help now</button><span class="hint" id="cpSent" aria-live="polite"></span></div>
+<div id="tNote" class="banner hidden" style="margin-top:14px"></div>
+<div id="hist" class="hint"></div>
+</div>
+</section>
+
+<section id="board" class="hidden">
+<form id="login" class="card col" style="max-width:460px"><h2>Trainer sign in</h2><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"><div class="row"><button class="btn">Open board</button><span class="hint" id="pwMsg" aria-live="polite"></span></div></form>
+<div id="boardIn" class="hidden">
+<div class="sum" id="sum"></div>
+<div class="flt">
+<select id="fTeam" aria-label="Filter by team"><option value="">Everyone</option></select>
+<button class="btn ghost" id="cpCsv">Copy all as table</button><span class="hint" id="csvMsg" aria-live="polite"></span>
+</div>
+<div class="brd" id="brd"><p class="hint">Loading…</p></div>
+<p class="hint">Refreshes every 30 seconds. Everything is also in your Google Sheet.</p>
+</div>
+</section>
+</main>
+<div class="status"><span id="saveSt">Connecting…</span><span id="cpNow"></span></div>
+
+<script>
+{
+const CPS=[["CP1","10:30","Use case picked and mapped"],["CP2","12:00","Approach agreed, levels set, Level 1 started"],["CP3","14:30","Level 1 working"],["CP4","16:00","Level 2 working, demo ready"]];
+const STAGES=["Not started","Scenarios listed","Use case chosen","As-is mapped","Approach agreed","Levels defined","Building Level 1","Level 1 working","Building Level 2","Level 2 working","Level 3 working"];
+const TYPES=["Automation","Agent","App / artifact","Dashboard","Knowledge assistant","Not sure"];
+const FREQ=[["Daily",5],["Several a week",4],["Weekly",3],["Monthly",2],["Rarely",1]];
+const blank=()=>({names:"",mode:"Solo",members:"",dept:"",code:"",team:"",scen:[{},{},{},{},{}],pick:-1,uc:{},asis:{},rec:{},lv:[{},{},{}],cur:{},hist:[],help:false});
+let S=blank(),ro=false,dirty=false,saving=false,tmr=null,loaded=false;
+let ALL=[],NOTES={},PROF={},open=new Set();
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const get=(o,k)=>k.split(".").reduce((a,p)=>a==null?undefined:a[p],o);
+const put=(o,k,v)=>{const p=k.split(".");let a=o;for(let i=0;i<p.length-1;i++){a[p[i]]??=(/^\d+$/.test(p[i+1])?[]:{});a=a[p[i]]}a[p[p.length-1]]=v};
+const hm=t=>{const d=new Date(t);return d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})};
+const ago=t=>{if(!t)return"no update yet";const m=Math.round((Date.now()-t)/60000);return m<1?"just now":m<60?m+" min ago":Math.floor(m/60)+"h "+(m%60)+"m ago"};
+const score=s=>{if(!s||!s.t)return"";const h=+s.hrs||0,hs=h>=20?5:h>=10?4:h>=5?3:h>=2?2:h>0?1:0,f=(FREQ.find(x=>x[0]===s.freq)||[0,0])[1];return hs+f+(+s.ready||0)+(+s.ease||0)};
+const autoStage=d=>{let n=0;if((d.scen||[]).filter(s=>s&&s.t).length>=3)n=1;if(d.uc&&d.uc.title&&d.uc.problem)n=2;if(d.asis&&d.asis.text&&d.asis.text.length>40)n=3;if(d.rec&&d.rec.type)n=4;if((d.lv||[]).filter(l=>l&&l.what&&l.done).length>=2)n=5;return n};
+const stageOf=d=>Math.max(autoStage(d),d.cur&&d.cur.stage!=null?+d.cur.stage:0);
+const rail=n=>STAGES.slice(1).map((_,i)=>`<i class="${i<n?"on":""}"></i>`).join("");
+const cpNow=()=>{const n=new Date(),m=n.getHours()*60+n.getMinutes();let c=CPS[0];for(const x of CPS){const[h,mm]=x[1].split(":").map(Number);if(m>=h*60+mm-30)c=x}return c};
+function note(msg){const n=$("note");n.textContent=msg;n.classList.toggle("hidden",!msg)}
+
+/* ---------- learner view ---------- */
+function renderScen(){
+  const tb=$("scTbl").tBodies[0];
+  tb.innerHTML=S.scen.map((s,i)=>`<tr><td><input data-k="scen.${i}.t" value="${esc(s.t)}" placeholder="Scenario ${i+1}" aria-label="Scenario ${i+1}"></td>
+<td><select data-k="scen.${i}.type" aria-label="Likely build">${["",...TYPES].map(t=>`<option ${s.type===t?"selected":""}>${esc(t)}</option>`).join("")}</select></td>
+<td><input data-k="scen.${i}.hrs" value="${esc(s.hrs)}" inputmode="decimal" aria-label="Hours saved per month"></td>
+<td><select data-k="scen.${i}.freq" aria-label="How often"><option></option>${FREQ.map(f=>`<option ${s.freq===f[0]?"selected":""}>${f[0]}</option>`).join("")}</select></td>
+<td><select data-k="scen.${i}.ready" aria-label="Data ready"><option></option>${[1,2,3,4,5].map(n=>`<option ${+s.ready===n?"selected":""}>${n}</option>`).join("")}</select></td>
+<td><select data-k="scen.${i}.ease" aria-label="Ease"><option></option>${[1,2,3,4,5].map(n=>`<option ${+s.ease===n?"selected":""}>${n}</option>`).join("")}</select></td>
+<td class="num score" id="sc${i}">${score(s)}</td>
+<td><input type="radio" name="pick" value="${i}" ${S.pick===i?"checked":""} aria-label="Pick scenario ${i+1}" style="width:24px;min-height:24px"></td></tr>`).join("");
+  $("addSc").disabled=S.scen.length>=7;
+  scCount();
+}
+function scCount(){const n=S.scen.filter(s=>s.t).length;$("scCount").textContent=n+" of 5–7 listed"}
+function renderLevels(){
+  $("levels").innerHTML=S.lv.map((l,i)=>`<div class="lv"><label for="lv${i}">Level ${i+1}: what it does</label><input id="lv${i}" data-k="lv.${i}.what" value="${esc(l.what)}" placeholder="${["Smallest working version","Adds the next most useful part","Scaled up: more data, users or automation"][i]}">
+<label for="ld${i}">Done when…</label><input id="ld${i}" data-k="lv.${i}.done" value="${esc(l.done)}" placeholder="A test anyone can check, e.g. 'today's 20 enquiries are sorted in under 2 minutes'"></div>`).join("");
+}
+function fill(){
+  document.querySelectorAll("#mine [data-k]").forEach(el=>{if(el.closest("#scTbl")||el.closest("#levels"))return;const v=get(S,el.dataset.k);el.value=v??""});
+  renderScen();renderLevels();refresh();
+}
+function refresh(){
+  const tm=S.mode&&S.mode!=="Solo";$("teamRow").classList.toggle("hidden",!tm);$("teamHint").classList.toggle("hidden",!tm);
+  const n=stageOf(S);$("myRail").innerHTML=rail(n);$("myStage").textContent="Stage: "+STAGES[n];
+  $("prompt").textContent=buildPrompt();
+  const h=(S.hist||[]).slice().reverse().map(x=>`${x.cp} at ${hm(x.at)}: ${STAGES[x.stage]||""}, ${({R:"Red",A:"Amber",G:"Green"})[x.rag]||""}${x.blk?" ("+x.blk+")":""}`);
+  $("hist").textContent=h.length?"Sent: "+h.join(" · "):"";
+  $("helpBtn").textContent=S.help?"Help requested, tap to cancel":"I need help now";
+}
+function buildPrompt(){
+  const u=S.uc||{},sc=S.scen.filter(s=>s.t).map((s,i)=>`- ${s.t}${s.type?" ("+s.type+")":""}`).join("\n")||"- (not listed yet)";
+  return `I work in ${S.dept||"[my department]"} at a school. I want to use Claude to fix one real process. Be my solution design partner; I am not a developer.
+
+MY USE CASE: ${u.title||"[title]"}
+THE PROBLEM TODAY: ${u.problem||"[problem]"}
+TIME SPENT TODAY: ${u.now||"?"} hours/month. HOPED SAVING: ${u.save||"?"} hours/month.
+CONSISTENCY GOAL: ${u.cons||"-"}
+EFFICIENCY GOAL: ${u.eff||"-"}
+
+OTHER SCENARIOS I CONSIDERED:
+${sc}
+
+MY AS-IS PROCESS MAP (from our mapping tool):
+${(S.asis&&S.asis.text)||"[paste the full mapper output here]"}
+
+Please:
+1. Summarise the process in 5 lines and name the 3 biggest pain points (time, errors, delays, hand-offs).
+2. Recommend the best build type: automation (scheduled or triggered flow), agent (multi-step work across files and email, e.g. Cowork), app or artifact (a form, tracker or tool people use), dashboard (Looker Studio or artifact), or knowledge assistant (a Claude Project with our documents). Compare your top 2 options in a small table (effort, benefit, risk, data needed) and say why you chose one.
+3. Flag any student, parent or staff data I must anonymise or keep out.
+4. Break the build into 3 levels. Each level must be a working model my team can use on its own. Level 1 must be buildable today in about 2 hours. For each level give: what it does, inputs, outputs, tools, and a "done when" test.
+5. List what I need to prepare before starting Level 1 (files, access, sample data).
+Before you answer, ask me up to 3 questions if anything important is unclear.`;
+}
+function onEdit(e){
+  const el=e.target;
+  if(el.name==="pick"){S.pick=+el.value;const s=S.scen[S.pick];if(s&&s.t&&!(S.uc&&S.uc.title)){S.uc.title=s.t;$("f_uct").value=s.t}mark();return}
+  const k=el.dataset&&el.dataset.k;if(!k)return;put(S,k,el.value);
+  const m=k.match(/^scen\.(\d+)/);if(m){$("sc"+m[1]).textContent=score(S.scen[+m[1]]);scCount()}
+  mark();
+}
+function mark(){dirty=true;refresh();try{localStorage.setItem("d3draft",JSON.stringify(S))}catch(_){}$("saveSt").textContent="Unsaved changes…";clearTimeout(tmr);tmr=setTimeout(save,1500)}
+const API="PASTE_WEB_APP_URL_HERE";
+const call=async(o)=>{const r=await fetch(API,{method:"POST",body:JSON.stringify(o)});const j=await r.json();if(!j.ok)throw new Error(j.err||"failed");return j};
+const newKey=()=>{const a=new Uint8Array(12);crypto.getRandomValues(a);return Array.from(a,b=>"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"[b%56]).join("")};
+let KEY=null;try{KEY=localStorage.getItem("d3key")}catch(_){}
+const showKey=()=>{$("myKey").textContent=KEY||"created when you first save"};
+const showNote=t=>{$("tNote").textContent=t?"Trainer note: "+t:"";$("tNote").classList.toggle("hidden",!t)};
+async function save(){
+  if(!API.startsWith("https://")){$("saveSt").textContent="Tracker not connected yet: your draft is kept in this browser.";return}
+  if(saving){clearTimeout(tmr);tmr=setTimeout(save,800);return}
+  if(!dirty)return;
+  if(!KEY){KEY=newKey();try{localStorage.setItem("d3key",KEY)}catch(_){}showKey()}
+  saving=true;dirty=false;const body=JSON.parse(JSON.stringify(S));body.updatedAt=Date.now();body.stageN=stageOf(S);
+  try{const j=await call({a:"save",key:KEY,data:body});showNote(j.note);$("saveSt").innerHTML="<b>Saved</b> "+esc(hm(Date.now()))}
+  catch(err){dirty=true;$("saveSt").textContent="Save failed, retrying… (your draft is safe in this browser)";tmr=setTimeout(save,5000)}
+  saving=false;
+}
+function sendCp(){
+  const rag=(document.querySelector('input[name=rag]:checked')||{}).value;
+  if(!S.names||!S.dept){$("cpSent").textContent="Fill in your name and department first.";return}
+  if(!rag){$("cpSent").textContent="Choose Green, Amber or Red.";return}
+  const x={cp:$("c_cp").value,stage:+$("c_st").value,rag,blk:$("c_bk").value.trim(),at:Date.now()};
+  S.cur=x;S.hist=(S.hist||[]).filter(h=>h.cp!==x.cp).concat([x]);if(rag==="R")S.help=true;
+  $("cpSent").textContent="Sent "+x.cp+" at "+hm(x.at)+(rag==="R"?". Your trainer has been flagged.":".");
+  mark();clearTimeout(tmr);save();
+}
+function initForm(){
+  $("c_cp").innerHTML=CPS.map(c=>`<option value="${c[0]}">${c[0]} · ${c[1]} · ${c[2]}</option>`).join("");
+  $("c_cp").value=cpNow()[0];
+  $("c_st").innerHTML=STAGES.map((s,i)=>`<option value="${i}">${s}</option>`).join("");
+  $("cpNow").textContent="Next checkpoint: "+cpNow()[0]+" at "+cpNow()[1];
+  $("mine").addEventListener("input",onEdit);$("mine").addEventListener("change",onEdit);
+  $("addSc").onclick=()=>{if(S.scen.length<7){S.scen.push({});renderScen();mark()}};
+  $("cpPrompt").onclick=async()=>{try{await navigator.clipboard.writeText(buildPrompt());$("cpMsg").textContent="Copied. Paste it into a new Claude chat."}catch(_){$("cpMsg").textContent="Copy blocked: select the text above and copy it."}};
+  $("sendCp").onclick=sendCp;
+  $("helpBtn").onclick=()=>{S.help=!S.help;mark();clearTimeout(tmr);save()};
+}
+
+/* ---------- trainer board ---------- */
+const rank=d=>d.help?0:d.cur&&d.cur.rag==="R"?1:d.cur&&d.cur.rag==="A"?2:(!d.cur||!d.cur.at||Date.now()-d.cur.at>100*60000)?3:4;
+function renderBoard(){
+  const team=$("fTeam").value;
+  const list=ALL.filter(d=>!team||(team==="Solo"?(!d.mode||d.mode==="Solo"):d.team===team)).sort((a,b)=>rank(a)-rank(b)||(a.stageN||0)-(b.stageN||0));
+  const c={R:0,A:0,G:0,N:0,H:0};ALL.forEach(d=>{const r=d.cur&&d.cur.rag;c[r||"N"]++;if(d.help)c.H++});
+  $("sum").innerHTML=`<div><b>${ALL.length}</b><span>registered</span></div><div><b style="color:var(--r)">${c.H}</b><span>asking for help</span></div><div><b style="color:var(--r)">${c.R}</b><span>red</span></div><div><b style="color:var(--a)">${c.A}</b><span>amber</span></div><div><b style="color:var(--g)">${c.G}</b><span>green</span></div><div><b>${c.N}</b><span>no checkpoint yet</span></div>`;
+  if(!list.length){$("brd").innerHTML='<p class="hint">No learners yet. Share the link; they appear here as soon as they fill in their department.</p>';return}
+  $("brd").innerHTML=list.map(d=>{
+    const r=(d.cur&&d.cur.rag)||"N",n=stageOf(d),stale=!d.cur||!d.cur.at||Date.now()-d.cur.at>100*60000;
+    const dots=CPS.map(cp=>{const h=(d.hist||[]).find(x=>x.cp===cp[0]);return`<i class="${h?h.rag:""}" title="${cp[0]}"></i>`}).join("");
+    const nt={text:d.note||""};
+    return `<div class="bi ${r} ${d.help?"help":""}" data-id="${esc(d.id)}"><div class="bh" data-tog="${esc(d.id)}" role="button" tabindex="0" aria-expanded="${open.has(d.id)}">
+<div class="who">${esc(d.names||d.code||"?")} · ${esc(d.dept||"No dept")}<small>${d.mode&&d.mode!=="Solo"?"Team "+esc(d.team||"")+(d.members?": "+esc(d.members):""):"Solo"} · ${esc((d.uc&&d.uc.title)||"No use case yet")}</small></div>
+<div class="blk">${d.help?'<span class="pill R">Help now</span> ':""}${esc((d.cur&&d.cur.blk)||"")}</div>
+<div class="st"><div class="rail">${rail(n)}</div><small>${esc(STAGES[n])}${d.rec&&d.rec.type?" · "+esc(d.rec.type):""}</small></div>
+<div style="text-align:right"><span class="pill ${r}">${({R:"Red",A:"Amber",G:"Green",N:"None"})[r]}</span><div class="dots" style="justify-content:flex-end;margin:6px 0 2px">${dots}</div><span class="ago" style="${stale?"color:var(--a)":""}">${esc(ago(d.cur&&d.cur.at))}</span></div></div>
+${open.has(d.id)?detail(d,nt):""}</div>`}).join("");
+}
+function detail(d,nt){
+  const u=d.uc||{},sc=(d.scen||[]).filter(s=>s&&s.t);
+  return `<div class="det">
+<h3>Scenarios</h3>${sc.length?"<ol>"+sc.map(s=>`<li>${esc(s.t)}${s.type?" ("+esc(s.type)+")":""} · score ${esc(score(s))}</li>`).join("")+"</ol>":"<p>None yet</p>"}
+<h3>Use case</h3><p>${esc(u.problem||"-")}<br>Time today ${esc(u.now||"?")} h/month, saving ${esc(u.save||"?")} h/month. Consistency: ${esc(u.cons||"-")}. Efficiency: ${esc(u.eff||"-")}</p>
+<h3>As-is pain points</h3><p>${esc((d.asis&&d.asis.pains)||"-")}</p>
+${d.asis&&d.asis.text?`<details><summary>Full mapper output</summary><pre>${esc(d.asis.text)}</pre></details>`:""}
+<h3>Approach</h3><p>${esc((d.rec&&d.rec.type)||"-")} · ${esc((d.rec&&d.rec.tools)||"")}<br>${esc((d.rec&&d.rec.why)||"")}</p>
+<h3>Levels</h3><ol>${(d.lv||[]).map(l=>`<li>${esc((l&&l.what)||"-")}<br><small>Done when: ${esc((l&&l.done)||"-")}</small></li>`).join("")}</ol>
+<h3>Checkpoints</h3><p>${(d.hist||[]).map(x=>`${esc(x.cp)} ${esc(hm(x.at))}: ${esc(STAGES[x.stage]||"")}, ${esc(x.rag)}${x.blk?" ("+esc(x.blk)+")":""}`).join("<br>")||"None yet"}</p>
+<label for="n_${esc(d.id)}">Note to this learner (they see it)</label><input id="n_${esc(d.id)}" data-note="${esc(d.id)}" value="${esc(nt.text||"")}">
+<div class="row"><button class="btn" data-savenote="${esc(d.id)}">Save note</button>${d.help?`<button class="btn ghost" data-helped="${esc(d.id)}">Mark helped</button>`:""}</div></div>`;
+}
+function boardEvents(){
+  $("fTeam").onchange=renderBoard;
+  $("brd").addEventListener("click",async e=>{
+    const t=e.target.closest("[data-tog]");
+    if(t){const id=t.dataset.tog;open.has(id)?open.delete(id):open.add(id);renderBoard();return}
+    const sn=e.target.closest("[data-savenote]");
+    if(sn){const id=sn.dataset.savenote,v=document.querySelector(`[data-note="${CSS.escape(id)}"]`).value;sn.disabled=true;try{await call({a:"note",pw:PW,key:id,text:v});const d=ALL.find(x=>x.id===id);if(d)d.note=v;sn.textContent="Saved"}catch(_){sn.textContent="Failed";sn.disabled=false}return}
+    const hp=e.target.closest("[data-helped]");
+    if(hp){hp.disabled=true;try{await call({a:"helped",pw:PW,key:hp.dataset.helped});const d=ALL.find(x=>x.id===hp.dataset.helped);if(d)d.help=false;renderBoard()}catch(_){hp.textContent="Failed";hp.disabled=false}}
+  });
+  $("brd").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.dataset.tog){e.preventDefault();e.target.click()}});
+  $("cpCsv").onclick=async()=>{
+    const q=v=>{v=String(v??"");return /[\t\n"]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+    const rows=[["Name(s)","Working","Team members","Code","Department","Team","Use case","Build type","Stage","RAG","Blocker","Help","Last update","Level 1","Level 1 done when","Level 2","Level 3","Hours saved/month"]].concat(ALL.map(d=>[d.names,d.mode,d.members,d.code,d.dept,d.team,d.uc&&d.uc.title,d.rec&&d.rec.type,STAGES[stageOf(d)],d.cur&&d.cur.rag,d.cur&&d.cur.blk,d.help?"YES":"",d.cur&&d.cur.at?hm(d.cur.at):"",d.lv&&d.lv[0]&&d.lv[0].what,d.lv&&d.lv[0]&&d.lv[0].done,d.lv&&d.lv[1]&&d.lv[1].what,d.lv&&d.lv[2]&&d.lv[2].what,d.uc&&d.uc.save]));
+    try{await navigator.clipboard.writeText(rows.map(r=>r.map(q).join("\t")).join("\n"));$("csvMsg").textContent="Copied. Paste into Google Sheets or Excel."}catch(_){$("csvMsg").textContent="Copy blocked by the browser."}
+  };
+}
+function showTab(b){if(b&&!PW)$("login").classList.remove("hidden");$("mine").classList.toggle("hidden",b);$("board").classList.toggle("hidden",!b);$("tMine").setAttribute("aria-selected",!b);$("tBoard").setAttribute("aria-selected",b);if(b)renderBoard()}
+$("tMine").onclick=()=>{showTab(false);history.replaceState(null,"","#")};
+$("tBoard").onclick=()=>{showTab(true);location.hash="board"};
+
+/* ---------- start ---------- */
+initForm();boardEvents();
+try{const d=JSON.parse(localStorage.getItem("d3draft")||"null");if(d)S=Object.assign(blank(),d)}catch(_){}
+fill();
+let PW=null;try{PW=sessionStorage.getItem("d3pw")}catch(_){}
+async function loadBoard(){
+  try{const j=await call({a:"board",pw:PW});
+    ALL=j.rows.map(r=>Object.assign({},r.data,{id:r.key,note:r.note})).filter(d=>d.dept||d.code||d.names);
+    const ft=$("fTeam"),cur=ft.value,ts=[...new Set(ALL.filter(d=>d.mode&&d.mode!=="Solo"&&d.team).map(d=>d.team))].sort();
+    ft.innerHTML='<option value="">Everyone</option><option>Solo</option>'+ts.map(t=>`<option>${esc(t)}</option>`).join("");ft.value=cur;
+    $("login").classList.add("hidden");$("boardIn").classList.remove("hidden");
+    if(!document.activeElement.closest?.("#brd input"))renderBoard();return true}
+  catch(e){if(String(e.message).includes("password")){PW=null;try{sessionStorage.removeItem("d3pw")}catch(_){}$("login").classList.remove("hidden");$("boardIn").classList.add("hidden");$("pwMsg").textContent="Wrong password."}return false}
+}
+$("login").addEventListener("submit",async e=>{e.preventDefault();PW=$("pw").value;$("pwMsg").textContent="Checking…";if(await loadBoard()){try{sessionStorage.setItem("d3pw",PW)}catch(_){}$("pwMsg").textContent=""}});
+setInterval(()=>{if(PW&&!$("board").classList.contains("hidden"))loadBoard()},30000);
+$("tBoard").addEventListener("click",()=>{if(PW)loadBoard()});
+if(location.hash==="#board"){showTab(true);if(PW)loadBoard()}
+$("resBtn").onclick=()=>$("resRow").classList.toggle("hidden");
+$("resGo").onclick=async()=>{const k=$("resIn").value.trim();if(!/^[A-Za-z0-9]{10,40}$/.test(k)){$("resMsg").textContent="That code doesn't look right.";return}
+  $("resMsg").textContent="Loading…";try{const j=await call({a:"load",key:k});if(!j.data){$("resMsg").textContent="No plan found for that code.";return}
+  KEY=k;try{localStorage.setItem("d3key",k)}catch(_){}S=Object.assign(blank(),j.data);dirty=false;fill();showKey();showNote(j.note);$("resMsg").textContent="Loaded.";$("resRow").classList.add("hidden")}catch(_){$("resMsg").textContent="Couldn't reach the tracker."}};
+showKey();
+(async()=>{
+  if(!API.startsWith("https://")){$("saveSt").textContent="Tracker not connected yet: your draft is kept in this browser.";return}
+  $("saveSt").textContent=KEY?"Loading your plan…":"Ready. Changes save automatically.";
+  if(KEY){try{const j=await call({a:"load",key:KEY});if(j.data&&!dirty){S=Object.assign(blank(),j.data);fill()}showNote(j.note);$("saveSt").textContent="Connected. Changes save automatically."}catch(_){$("saveSt").textContent="Couldn't reach the tracker; your draft is kept in this browser."}}
+  setInterval(async()=>{if(KEY&&!dirty)try{const j=await call({a:"load",key:KEY});showNote(j.note);if(j.data&&!!j.data.help!==!!S.help){S.help=!!j.data.help;refresh()}}catch(_){}},120000);
+})();
+}
+</script>
+</body>
+</html>
