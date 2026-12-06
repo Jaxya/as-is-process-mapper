@@ -393,7 +393,7 @@ async function loadBoard(){
     if(!document.activeElement.closest?.("#brd input"))renderBoard();return true}
   catch(e){PW=null;try{sessionStorage.removeItem("d3pw")}catch(_){}$("login").classList.remove("hidden");$("boardIn").classList.add("hidden");$("pwMsg").textContent=why(e);return false}
 }
-$("login").addEventListener("submit",async e=>{e.preventDefault();PW=$("pw").value;$("pwMsg").textContent="Checking…";if(await loadBoard()){try{sessionStorage.setItem("d3pw",PW)}catch(_){}$("pwMsg").textContent=""}});
+$("login").addEventListener("submit",async e=>{e.preventDefault();PW=$("pw").value.trim();$("pwMsg").textContent="Checking…";if(await loadBoard()){try{sessionStorage.setItem("d3pw",PW)}catch(_){}$("pwMsg").textContent=""}});
 setInterval(()=>{if(PW&&!$("board").classList.contains("hidden"))loadBoard()},30000);
 $("tBoard").addEventListener("click",()=>{if(PW)loadBoard()});
 if(location.hash==="#board"){showTab(true);if(PW)loadBoard()}
