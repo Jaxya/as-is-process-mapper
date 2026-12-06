@@ -286,7 +286,7 @@ function onEdit(e){
   mark();
 }
 function mark(){dirty=true;refresh();try{localStorage.setItem("d3draft",JSON.stringify(S))}catch(_){}$("saveSt").textContent="Unsaved changes…";clearTimeout(tmr);tmr=setTimeout(save,1500)}
-const API="PASTE_WEB_APP_URL_HERE";
+const API="https://script.google.com/macros/s/AKfycbxZzhyajjnNRDmhn2KHV1DtWR0l6xsA2AZ-G0q9JY1STz3P4q_6SpM2DKqQi3blGvI7Ng/exec";
 const call=async(o)=>{const r=await fetch(API,{method:"POST",body:JSON.stringify(o)});const j=await r.json();if(!j.ok)throw new Error(j.err||"failed");return j};
 const newKey=()=>{const a=new Uint8Array(12);crypto.getRandomValues(a);return Array.from(a,b=>"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"[b%56]).join("")};
 let KEY=null;try{KEY=localStorage.getItem("d3key")}catch(_){}
