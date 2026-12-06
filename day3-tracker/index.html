@@ -108,7 +108,8 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);borde
 <div><label for="f_dept">Department</label><select id="f_dept" data-k="dept"><option value="">Choose…</option><option>Student Services</option><option>IT</option><option>Facilities</option><option>IT &amp; Systems senior mgmt</option><option>Admissions</option><option>School leadership</option><option>Other department</option></select></div>
 <div><label for="f_code">Short code</label><input id="f_code" data-k="code" maxlength="8" placeholder="Your initials, e.g. AR"></div>
 </div>
-<div class="row" style="font-size:14px"><span>Your resume code: <b id="myKey">created when you first save</b></span><button class="btn ghost" id="resBtn" type="button">Continue with a code</button></div>
+<div class="row" style="font-size:14px"><span>Your resume code: <b id="myKey">created when you first save</b></span><button class="btn ghost" id="cpKey" type="button">Copy my code</button><button class="btn ghost" id="resBtn" type="button">On a new device? Enter your code</button></div>
+<p class="hint">This browser remembers you automatically. Copy your code somewhere safe (e.g. email it to yourself) in case you switch laptop or browser.</p>
 <div class="row hidden" id="resRow"><input id="resIn" placeholder="Paste your resume code" style="max-width:340px" aria-label="Resume code"><button class="btn" id="resGo" type="button">Load my plan</button><span class="hint" id="resMsg"></span></div>
 <div class="rail" id="myRail" aria-hidden="true"></div>
 <div class="hint" id="myStage"></div>
@@ -394,6 +395,7 @@ $("login").addEventListener("submit",async e=>{e.preventDefault();PW=$("pw").val
 setInterval(()=>{if(PW&&!$("board").classList.contains("hidden"))loadBoard()},30000);
 $("tBoard").addEventListener("click",()=>{if(PW)loadBoard()});
 if(location.hash==="#board"){showTab(true);if(PW)loadBoard()}
+$("cpKey").onclick=async()=>{if(!KEY){$("cpKey").textContent="Type something first";return}try{await navigator.clipboard.writeText(KEY);$("cpKey").textContent="Copied"}catch(_){$("cpKey").textContent="Select the code and copy it"}};
 $("resBtn").onclick=()=>$("resRow").classList.toggle("hidden");
 $("resGo").onclick=async()=>{const k=$("resIn").value.trim();if(!/^[A-Za-z0-9]{10,40}$/.test(k)){$("resMsg").textContent="That code doesn't look right.";return}
   $("resMsg").textContent="Loading…";try{const j=await call({a:"load",key:k});if(!j.data){$("resMsg").textContent="No plan found for that code.";return}
